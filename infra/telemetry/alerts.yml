@@ -1,0 +1,45 @@
+groups:
+  - name: retail_value_classification
+    interval: 30s
+    rules:
+      - alert: TrainingStale
+        expr: (time() - ml_training_last_success_timestamp) > 172800
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Training is stale"
+          description: "No successful training in the last 48h"
+
+      - alert: PredictionDistributionShiftHighClass
+        expr: |
+          (
+            sum(rate(ml_predictions_total{class="high"}[15m]))
+            /
+            clamp_min(sum(rate(ml_predictions_total{class=~"low|medium|high"}[15m])), 0.000000001)
+          )
+          >
+          2
+          *
+          (
+            sum(rate(ml_predictions_total{class="high"}[24h]))
+            /
+            clamp_min(sum(rate(ml_predictions_total{class=~"low|medium|high"}[24h])), 0.000000001)
+          )
+          and
+          sum(rate(ml_predictions_total{class=~"low|medium|high"}[15m])) > 0.01
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prediction distribution shifted (high class)"
+          description: "High-class share over 15m is >2x the 24h baseline"
+
+      - alert: TrainingPreprocessingFilterRateHigh
+        expr: ml_training_cleaning_filter_rate > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Preprocessing is dropping too much data"
+          description: "More than 50% of raw rows were filtered out in the last successful training run"

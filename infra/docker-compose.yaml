@@ -1,0 +1,96 @@
+services:
+  api:
+    image: mlops_retail:latest
+    build:
+      context: ..
+      dockerfile: infra/build/Dockerfile
+    ports:
+      - "5001:5001" # On mac
+    volumes:
+      - ../src:/app/src
+      - ../configs:/app/configs
+      - mlops_models:/app/models
+      - mlops_artifacts:/app/artifacts
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      - prometheus
+    command: ["sh", "-lc", "python -m src.main_api"]
+
+  tests:
+    image: mlops_retail:latest
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_BASE_URL: http://api:5001
+      RUN_DOCKER_API_TESTS: "1"
+    volumes:
+      - ../src:/app/src
+      - ../configs:/app/configs
+      - ../tests:/app/tests
+      - mlops_models:/app/models:ro
+      - mlops_artifacts:/app/artifacts:ro
+    command: tail -f /dev/null
+
+  airflow:
+    image: mlops_retail:latest
+    command: airflow standalone
+    ports:
+      - "8080:8080"
+    environment:
+      - _AIRFLOW_DB_MIGRATE=true
+      - AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS=true
+      - AIRFLOW_HOME=/root/airflow
+      - AIRFLOW__CORE__LOAD_EXAMPLES=false
+    volumes:
+      - ./airflow/dags:/root/airflow/dags
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD-SHELL", "wget http://localhost:8080/api/v2/monitor/health -o /dev/null || exit 1"]
+      retries: 3
+      interval: 30s
+      start_period: 60s
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./telemetry/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./telemetry/alerts.yml:/etc/prometheus/alerts.yml
+      - prometheus-data:/prometheus
+
+  alertmanager:
+    image: prom/alertmanager:latest
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./telemetry/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./telemetry/grafana-dashboards:/etc/grafana/provisioning/dashboards
+      - ./telemetry/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus-data:
+  grafana-data:
+  mlops_models:
+    name: mlops_models
+  mlops_artifacts:
+    name: mlops_artifacts

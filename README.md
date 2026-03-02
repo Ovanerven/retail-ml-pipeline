@@ -1,63 +1,107 @@
-# ML Project
+# Online Retail II — Customer Invoice Value Classification (MLOps)
 
-A machine learning project following MLOps best practices.
+Train and serve a model that predicts a customer’s **next invoice value class** (0/1/2) from historical purchase behavior using the Online Retail II dataset.
 
-## Project Structure
+## Overview
+- Loads raw Online Retail II data
+- Cleans and aggregates line-items into invoice-level totals
+- Builds customer history using a sliding window over the last 5 invoices
+- Creates labels using quantiles computed from the training split
+- Trains a PySpark ML pipeline (VectorAssembler + RandomForestClassifier)
+- Evaluates, gates on F1, promotes candidate → active model
+- Serves predictions over HTTP (Flask)
+- Publishes metrics to Prometheus, dashboards in Grafana, alerts via Alertmanager
+- Runs the batch pipeline daily via Airflow
 
-```
-my_ml_project/
-├── src/                    # Source code
-│   ├── __init__.py
-│   ├── data_loading.py     # Data loading utilities
-│   ├── features.py         # Feature engineering
-│   ├── train.py            # Model training pipeline
-│   └── serve_api.py        # Flask API for serving predictions
-├── tests/                  # Unit tests
-│   ├── test_data_loading.py
-│   └── test_features.py
-├── notebooks/              # Jupyter notebooks for exploration
-├── data/
-│   ├── raw/               # Raw data files
-│   └── processed/         # Processed data files
-├── models/                # Trained models
-├── requirements.txt       # Python dependencies
-└── README.md
-```
+## Dataset details
+Expected outputs in `data/raw/` after `make data`:
+- `online_retail_ii.zip`
+- `online_retail_II.xlsx`
+- `online_retail_II.csv` (used by the pipeline)
 
-## Setup
+## Tech stack
+- PySpark (batch processing + ML)
+- Flask (HTTP API)
+- Airflow (orchestration)
+- Docker + Docker Compose (deployment + integration tests)
+- Prometheus + Grafana + Alertmanager (monitoring + alerting)
+- pytest + pytest-cov (testing + coverage)
 
-1. Create and activate a virtual environment:
+## Quickstart (Make / Docker)
+
+Dataset (download + convert to CSV):
+
 ```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+make data
 ```
 
-2. Install dependencies:
+Build + start the full stack:
+
 ```bash
+make build
+make up
+```
+
+Run tests (in Docker):
+
+```bash
+make test
+```
+
+Stop:
+
+```bash
+make down
+```
+
+## Run locally (no Docker)
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Usage
+Train:
 
-### Training
 ```bash
-python -m src.train
+python -m src.main_training
 ```
 
-### Running the API
+Start API:
+
 ```bash
-python -m src.serve_api
+python -m src.main_api
 ```
 
-### Running Tests
-```bash
-pytest tests/
-```
+## Modeling
 
-## TODO
-- [ ] Add actual data processing logic
-- [ ] Implement feature engineering
-- [ ] Add model evaluation metrics
-- [ ] Set up MLflow tracking
-- [ ] Add Docker support
-- [ ] Create CI/CD pipeline
+### Labels
+- Target column: `value_class` in {0, 1, 2}
+- Thresholds are computed from approximate training quantiles (0.33, 0.67)
+
+### Features
+All features use the customer’s last 5 invoices (sliding window):
+- `mean_invoice_value`
+- `value_trend`
+- `invoice_value_slope`
+- `days_since_last`
+- `avg_unique_items`
+
+## API
+We validate the API behavior in unit/integration tests; curl examples are optional.
+
+### Services:
+- API: `http://localhost:5001`
+- Prometheus: `http://localhost:9090`
+- Grafana: `http://localhost:3000`
+- Airflow: `http://localhost:8080`
+- Alertmanager: `http://localhost:9093`
+
+### Endpoints
+- `GET /health`
+- `POST /predict`
+- `POST /predict_batch`
+- `GET /metrics`
+- `POST /reload` (reload model)
+- `POST /alerts` (Alertmanager webhook)

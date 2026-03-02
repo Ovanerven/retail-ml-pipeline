@@ -50,5 +50,19 @@ models/*
 .coverage
 htmlcov/
 
+# Spark
+metastore_db/
+derby.log
+spark-warehouse/
+
+# Airflow
+airflow.db
+airflow-webserver.pid
+logs/
+
+# Artifacts
+artifacts/*
+!artifacts/.gitkeep
+
 # OS
 .DS_Store

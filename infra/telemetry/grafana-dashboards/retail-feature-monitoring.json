@@ -1,0 +1,175 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {},
+      "targets": [
+        {
+          "expr": "rate(ml_feature_mean_invoice_value_sum[5m]) / scalar(clamp_min(rate(ml_feature_mean_invoice_value_count[5m]), 0.000000001))",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(ml_feature_mean_invoice_value_bucket[5m])))",
+          "refId": "B"
+        }
+      ],
+      "title": "mean_invoice_value",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {},
+      "targets": [
+        {
+          "expr": "rate(ml_feature_value_trend_sum[5m]) / scalar(clamp_min(rate(ml_feature_value_trend_count[5m]), 0.000000001))",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(ml_feature_value_trend_bucket[5m])))",
+          "refId": "B"
+        }
+      ],
+      "title": "value_trend",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3,
+      "options": {},
+      "targets": [
+        {
+          "expr": "rate(ml_feature_invoice_value_slope_sum[5m]) / scalar(clamp_min(rate(ml_feature_invoice_value_slope_count[5m]), 0.000000001))",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(ml_feature_invoice_value_slope_bucket[5m])))",
+          "refId": "B"
+        }
+      ],
+      "title": "invoice_value_slope",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "d"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4,
+      "options": {},
+      "targets": [
+        {
+          "expr": "rate(ml_feature_days_since_last_sum[5m]) / scalar(clamp_min(rate(ml_feature_days_since_last_count[5m]), 0.000000001))",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(ml_feature_days_since_last_bucket[5m])))",
+          "refId": "B"
+        }
+      ],
+      "title": "days_since_last",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "id": 5,
+      "options": {},
+      "targets": [
+        {
+          "expr": "rate(ml_feature_avg_unique_items_sum[5m]) / scalar(clamp_min(rate(ml_feature_avg_unique_items_count[5m]), 0.000000001))",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(ml_feature_avg_unique_items_bucket[5m])))",
+          "refId": "B"
+        }
+      ],
+      "title": "avg_unique_items",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": [
+    "mlops",
+    "retail"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "Retail Feature Monitoring",
+  "uid": "retail-feature-monitoring",
+  "version": 1,
+  "weekStart": ""
+}
+
+
